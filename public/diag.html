@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>单机诊断工作台 · 风电场齿轮箱振动</title>
+  <link rel="stylesheet" href="/assets/diag.css" />
+</head>
+<body class="diag-body">
+  <header class="wb-topbar">
+    <a class="back-home" href="/">← 机组目录</a>
+    <div class="wb-title">
+      <span class="wb-logo">⚙</span>
+      <div>
+        <h1>齿轮箱六通道高频振动诊断工作台</h1>
+        <p class="wb-sub">后台加窗 FFT · 故障峰定位 · 代次令牌防串台 · 结果严格归属当前机组</p>
+      </div>
+    </div>
+    <div class="wb-top-status">
+      <span class="wb-pill" id="wb-status" data-state="booting"><span class="dot"></span><span id="wb-status-text">模块加载中…</span></span>
+      <span class="wb-counters" id="wb-counters" title="选择/投递/采纳/拦截旧果计数"></span>
+    </div>
+  </header>
+
+  <div class="wb-layout">
+    <!-- 左：机组快速切换列表 -->
+    <aside class="wb-fleet" aria-label="机组切换列表">
+      <div class="panel-h">在运机组 <span id="fleet-side-count" class="mini-count"></span></div>
+      <div class="fleet-side-filter">
+        <input id="side-filter" type="search" placeholder="筛选机组号…" aria-label="筛选侧栏机组" />
+      </div>
+      <ul id="fleet-list" class="fleet-list"></ul>
+      <div class="fleet-tip">快捷键 <kbd>←</kbd> <kbd>→</kbd> 邻近切换；连点切换由代次令牌兜底，旧果永不覆写当前屏。</div>
+    </aside>
+
+    <!-- 中：曲线区 -->
+    <main class="wb-stage">
+      <section class="sel-head card">
+        <div class="sel-id">
+          <h2 id="t-name">—</h2>
+          <div id="t-meta" class="t-meta">加载机组信息…</div>
+        </div>
+        <div class="sel-controls">
+          <div class="channel-tabs" id="channel-tabs" role="tablist" aria-label="通道选择"></div>
+          <label class="switch-chk" title="六通道原始波形同图叠加（主线程留存只读原件，支持逐点游标）">
+            <input type="checkbox" id="overlay-toggle" checked /> 六通道叠图
+          </label>
+          <button class="btn btn-ghost" id="reanalyze-btn" type="button">重新解算</button>
+        </div>
+      </section>
+
+      <section class="card plot-card">
+        <div class="card-h">
+          <span>频谱分析与故障特征峰 <em id="spectrum-channel-tag" class="tag"></em></span>
+          <div class="range-btns" id="range-btns">
+            <button type="button" data-range="all" class="range-btn active">全频 0–5120</button>
+            <button type="button" data-range="low" class="range-btn">低频 0–600</button>
+            <button type="button" data-range="mesh" class="range-btn">啮合带 1500–4000</button>
+            <button type="button" data-range="bearing" class="range-btn">轴承带 100–500</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="spectrum-canvas"></canvas>
+          <div class="plot-loading" id="spectrum-loading">后台频谱解算中…</div>
+        </div>
+        <div class="plot-foot">
+          <span id="spectrum-status" class="plot-status"></span>
+          <span class="legend-hint">红标=检出峰；橙虚线=既定特征规则；悬停读频/幅值</span>
+        </div>
+      </section>
+
+      <section class="card plot-card">
+        <div class="card-h">
+          <span>时域波形与逐点游标 <em class="tag">6 × 8192 点 · 10240Hz</em></span>
+          <span id="cursor-readout" class="cursor-readout">在波形上移动游标查验采样点</span>
+        </div>
+        <div class="canvas-wrap wave-wrap">
+          <canvas id="waveform-canvas"></canvas>
+        </div>
+        <div class="wave-legend" id="wave-legend"></div>
+        <div class="block-feed" id="block-feed" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <!-- 右：特征峰表 + 检修服务 -->
+    <aside class="wb-right">
+      <section class="card">
+        <div class="card-h"><span>故障峰定位</span><span id="peak-count" class="mini-count"></span></div>
+        <div id="fault-summary" class="fault-summary" data-severity="normal">等待解算…</div>
+        <div class="peak-table-wrap">
+          <table class="peak-table">
+            <thead><tr><th>通道</th><th>频率 Hz</th><th>幅值</th><th>特征匹配</th></tr></thead>
+            <tbody id="peak-table-body">
+              <tr><td colspan="4" class="muted">后台解算结果到达后填充</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card maint-card">
+        <div class="card-h"><span>停机检修服务</span></div>
+        <div id="maint-ledger" class="maint-ledger">台账读取中…</div>
+        <div class="maint-actions">
+          <button class="btn btn-primary" id="create-order-btn" type="button">凭当前特征峰发起停机检修</button>
+          <button class="btn btn-ghost" id="upgrade-ledger-btn" type="button">模拟监测台账升版</button>
+        </div>
+        <div id="maint-result" class="maint-result" hidden></div>
+        <div class="order-list-h">本机检修工单（<span id="order-count">0</span>）</div>
+        <ul id="order-list" class="order-list"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <script type="module" src="/diag/bootstrap.js"></script>
+</body>
+</html>

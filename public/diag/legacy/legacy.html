@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>旧疾重演实验室 · 同步卡顿与迟到串台</title>
+  <link rel="stylesheet" href="/assets/diag.css" />
+  <style>
+    body.legacy-body { height: auto; overflow: auto; display: block; padding: 18px 22px 40px; }
+    .legacy-wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .legacy-h1 { font-size: 19px; margin: 0 0 4px; }
+    .legacy-note { color: var(--muted); font-size: 12.5px; line-height: 1.8; margin: 0; }
+    .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .lab-grid { grid-template-columns: 1fr; } }
+    .lab-card { background: linear-gradient(180deg, var(--panel), #101a2f); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .lab-card h2 { margin: 0 0 6px; font-size: 15.5px; }
+    .lab-card p.desc { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+    .lab-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .lab-btn { padding: 9px 16px; border-radius: 8px; border: 1px solid #7f1d1d; background: linear-gradient(180deg,#dc2626,#991b1b); color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .lab-btn.alt { border-color: var(--line); background: var(--panel-2); color: var(--text); font-weight: 400; }
+    .lab-btn:active { transform: scale(.97); }
+    .probe-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(56,189,248,.12); color: var(--accent); cursor: pointer; }
+    .metric-line { font-family: var(--mono); font-size: 12px; color: var(--accent-2); line-height: 1.9; white-space: pre-wrap; }
+    .lab-canvas { width: 100%; height: 190px; border-radius: 8px; background: #080f1e; border: 1px solid var(--line-soft); }
+    .race-log { max-height: 150px; overflow-y: auto; font-family: var(--mono); font-size: 11px; line-height: 1.7; color: var(--muted); border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 10px; background: var(--bg-soft); }
+    .race-log .wrong { color: var(--crit); font-weight: 700; }
+    .race-log .ok { color: var(--ok); }
+    .verdict { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.6; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); }
+    .verdict.bug { color: #fecaca; border-color: rgba(248,113,113,.55); background: rgba(248,113,113,.1); }
+    .verdict.fixed { color: #bbf7d0; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.08); }
+    .probe-count { font-family: var(--mono); color: var(--warn); }
+  </style>
+</head>
+<body class="legacy-body">
+  <div class="legacy-wrap">
+    <a class="back-home" href="/diag.html?id=WT-01" style="align-self:flex-start">← 进入新版诊断工作台对照</a>
+    <header>
+      <h1 class="legacy-h1">旧疾重演实验室（仅用于核验，不是生产面板）</h1>
+      <p class="legacy-note">
+        左侧重演旧系统「沉重频谱演算堆在界面主线程 → 切机按键僵滞数十毫秒」；
+        右侧重演初版线程化改造「连点切换时前一台慢解算晚到 → 旧果覆写当前机组曲线与读数」。
+        两条旧疾均使用与新版完全相同的服务端确定性波形批次（WT-01 高速啮合故障 / WT-03 轴承外圈故障）。
+      </p>
+    </header>
+
+    <div class="lab-grid">
+      <!-- 旧疾一：同步阻塞 -->
+      <section class="lab-card" id="sync-card">
+        <h2>旧疾一 · 主线程同步解算拖死交互</h2>
+        <p class="desc">点击按钮后，六通道 FFT、加窗块谱与全分辨率六曲线绘制全部在点击事件内同步执行；期间页面无法响应任何输入，rAF 帧循环被打断。</p>
+        <div class="lab-row">
+          <button class="lab-btn" id="sync-run-btn" type="button">重演：同步解算 WT-01（六通道）</button>
+          <button class="probe-btn" id="probe-btn" type="button">跟手探针（点我计数）</button>
+          <span class="probe-count">探针点击：<b id="probe-count">0</b></span>
+        </div>
+        <canvas class="lab-canvas" id="sync-canvas"></canvas>
+        <div class="metric-line" id="sync-metrics">等待运行…（页面加载时已预取同一批波形）</div>
+        <div class="verdict" id="sync-verdict">尚未重演。</div>
+      </section>
+
+      <!-- 旧疾二：迟到旧果串台 -->
+      <section class="lab-card" id="race-card">
+        <h2>旧疾二 · 无代次守卫的 Worker 迟到旧果覆写</h2>
+        <p class="desc">A=WT-01 解算故意慢（约 350ms），B=WT-03 快（约 40ms）。先点 A 再立刻点 B；旧控制器不校验结果归属，A 的晚到结果会把当前 B 的曲线与峰读盖掉。</p>
+        <div class="lab-row">
+          <button class="lab-btn" id="race-auto-btn" type="button">一键重演：连点 A → B</button>
+          <button class="lab-btn alt" id="race-a-btn" type="button">只切 A（慢）</button>
+          <button class="lab-btn alt" id="race-b-btn" type="button">只切 B（快）</button>
+          <button class="lab-btn alt" id="race-reset-btn" type="button">重置</button>
+        </div>
+        <canvas class="lab-canvas" id="race-canvas"></canvas>
+        <div class="metric-line" id="race-state">selected=—　displayed=—　wrongOverwrites=0</div>
+        <div class="race-log" id="race-log"></div>
+        <div class="verdict" id="race-verdict">尚未重演。</div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/diag/legacy/legacy-sync.js"></script>
+  <script type="module" src="/diag/legacy/legacy-race.js"></script>
+</body>
+</html>

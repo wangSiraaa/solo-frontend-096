@@ -1,0 +1,24 @@
+# 可选：安装为 systemd 本机自启服务（Debian/Ubuntu）
+#   sudo cp deploy/windfarm-panel.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now windfarm-panel
+# 日志：journalctl -u windfarm-panel -f
+[Unit]
+Description=Windfarm Gearbox Vibration Diagnosis Panel & Maintenance Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/windfarm-gearbox-diagnosis
+ExecStart=/usr/bin/node /opt/windfarm-gearbox-diagnosis/server/server.js
+Environment=WF_HOST=127.0.0.1
+Environment=WF_PORT=8787
+Environment=WF_STATE_FILE=/opt/windfarm-gearbox-diagnosis/var/runtime-state.json
+Restart=on-failure
+RestartSec=2
+# 核验/日常运行不需要构建产物；仓库保持干净
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

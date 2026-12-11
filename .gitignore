@@ -1,0 +1,20 @@
+# 依赖
+node_modules/
+
+# 运行时状态（工单 / 台账升版 / 班次余量），首启自动播种
+var/
+*.state.json
+
+# 核验产物与临时文件
+test/.reports/
+test/evidence/
+/tmp/
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统/编辑器
+.DS_Store
+.idea/
+.vscode/

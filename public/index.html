@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>风电场机组目录 · 齿轮箱振动诊断面板</title>
+  <link rel="stylesheet" href="/assets/home.css" />
+</head>
+<body>
+  <header class="home-topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⚙</span>
+      <div>
+        <h1>风电场齿轮箱高频振动诊断中心</h1>
+        <p class="subtitle">集控值班 · 机组目录　|　六通道 10240Hz × 8192 点离线频谱</p>
+      </div>
+    </div>
+    <div class="service-pill" id="service-pill" data-state="checking">
+      <span class="dot"></span><span id="service-text">正在连接本机服务…</span>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <section class="dir-toolbar">
+      <div class="dir-title">
+        <h2>在运风机目录</h2>
+        <span class="count" id="fleet-count">—</span>
+      </div>
+      <input id="fleet-filter" class="filter-input" type="search"
+             placeholder="筛选机组号 / 风场 / 故障类型，如 WT-03、海上、轴承"
+             aria-label="筛选机组" />
+    </section>
+
+    <p class="dir-hint">点击任意机组进入单机诊断工作台；频谱解算、波形绘图与检修服务模块将在进入后按需加载，首页不携带重型模块。</p>
+
+    <div id="fleet-groups" class="fleet-groups" aria-live="polite">
+      <div class="loading-row">正在从本机服务拉取机组目录…</div>
+    </div>
+
+    <div id="fleet-error" class="error-box" hidden></div>
+  </main>
+
+  <footer class="home-footer">
+    <span>本机自启服务 · 数据由既定参数启服现算，确定性可复现</span>
+    <a href="/diag/legacy/legacy.html">旧疾重演实验室（同步卡顿 / 迟到串台核验）</a>
+  </footer>
+
+  <script type="module" src="/home.js"></script>
+</body>
+</html>

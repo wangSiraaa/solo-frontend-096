@@ -1,0 +1,23 @@
+{
+  "name": "windfarm-gearbox-diagnosis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "风电场齿轮箱六通道高频振动离线频谱诊断面板 + 停机检修服务（本机自启，零运行时依赖）",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "serve": "node server/server.js",
+    "test": "node --test test/unit/",
+    "verify": "node test/verify-all.mjs",
+    "verify:maintenance": "node test/path-maintenance.mjs",
+    "verify:ui": "node test/path-ui.mjs",
+    "verify:perf": "node test/path-perf.mjs",
+    "size": "node test/size-check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.48.2"
+  }
+}
